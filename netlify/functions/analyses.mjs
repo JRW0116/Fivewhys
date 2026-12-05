@@ -7,7 +7,7 @@ export function validateAnalysis(data) {
  if(allowed.some(key=>data[key]!==undefined&&(typeof data[key]!=='string'||data[key].length>20000)))return false;
  return data.actions.every(a=>a&&typeof a==='object'&&!Array.isArray(a)&&Object.keys(a).every(k=>['action','owner','dueDate'].includes(k))&&Object.values(a).every(v=>typeof v==='string'&&v.length<=20000));
 }
-export default async request=>{
+export const createHandler = ({getUser, getDatabase, verifyRequestOrigin}) => async request=>{
  const user=await getUser(); if(!user)return new Response('Please sign in',{status:401});
  const db=getDatabase();
  if(request.method==='GET') {const rows=user.roles?.includes('admin')?await db.sql`SELECT id,owner_email,data,created_at FROM analyses ORDER BY id DESC`:await db.sql`SELECT id,owner_email,data,created_at FROM analyses WHERE owner_id=${user.id} ORDER BY id DESC`;return Response.json({records:rows,admin:!!user.roles?.includes('admin')},{headers:{'Cache-Control':'no-store'}});}
@@ -19,3 +19,5 @@ export default async request=>{
  await db.sql`INSERT INTO analyses(owner_id,owner_email,data) VALUES(${user.id},${user.email},${JSON.stringify(data)}::jsonb)`;
  return Response.json({saved:true},{headers:{'Cache-Control':'no-store'}});
 };
+
+export default createHandler({getUser, getDatabase, verifyRequestOrigin});
