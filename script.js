@@ -207,3 +207,13 @@ document.getElementById("reset-form").addEventListener("click", resetForm);
 syncFormFields();
 renderActions();
 updateSummary();
+
+
+window.cloudWorkspace = {
+  read() { collectFormValues(); return cloneState(state); },
+  load(saved) {
+    if (!saved || typeof saved !== 'object' || !Array.isArray(saved.actions)) throw new Error('Invalid analysis');
+    state = {...cloneState(defaultState), ...saved};
+    syncFormFields(); renderActions(); saveState();
+  }
+};
