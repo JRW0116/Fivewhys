@@ -166,10 +166,11 @@ function resetForm() {
   if (!confirmed) {
     return;
   }
+  window.dispatchEvent(new CustomEvent("worksheet-new"));
   state = cloneState(defaultState);
   syncFormFields();
   renderActions();
-  saveState();
+  updateSummary();
 }
 
 form.addEventListener("input", () => {
