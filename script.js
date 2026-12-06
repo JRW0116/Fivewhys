@@ -30,27 +30,11 @@ function cloneState(state) {
   return JSON.parse(JSON.stringify(state));
 }
 
-function loadState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved || typeof saved !== "object") {
-      return cloneState(defaultState);
-    }
-    return {
-      ...cloneState(defaultState),
-      ...saved,
-      actions: Array.isArray(saved.actions) && saved.actions.length ? saved.actions : cloneState(defaultState.actions),
-    };
-  } catch {
-    return cloneState(defaultState);
-  }
-}
-
-let state = loadState();
+let state = cloneState(defaultState);
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   updateSummary();
+  window.dispatchEvent(new CustomEvent('worksheet-change'));
 }
 
 function formatDate(dateString) {
@@ -178,14 +162,15 @@ function generateThereforeChain() {
 }
 
 function resetForm() {
-  const confirmed = window.confirm("Start a new analysis? This will clear the saved worksheet on this device.");
+  const confirmed = window.confirm("Start a new analysis? This will clear the current worksheet.");
   if (!confirmed) {
     return;
   }
+  window.dispatchEvent(new CustomEvent("worksheet-new"));
   state = cloneState(defaultState);
   syncFormFields();
   renderActions();
-  saveState();
+  updateSummary();
 }
 
 form.addEventListener("input", () => {
@@ -207,3 +192,14 @@ document.getElementById("reset-form").addEventListener("click", resetForm);
 syncFormFields();
 renderActions();
 updateSummary();
+
+
+window.cloudWorkspace = {
+  read() { collectFormValues(); return cloneState(state); },
+  clear() { state = cloneState(defaultState); syncFormFields(); renderActions(); updateSummary(); },
+  load(saved) {
+    if (!saved || typeof saved !== 'object' || !Array.isArray(saved.actions)) throw new Error('Invalid analysis');
+    state = {...cloneState(defaultState), ...saved};
+    syncFormFields(); renderActions(); updateSummary();
+  }
+};
