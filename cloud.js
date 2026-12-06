@@ -3,9 +3,10 @@ const $=id=>document.getElementById(id);let inviteToken;
 let session = newSession(), revision = 0, timer;
 function newSession(){return Array.from(crypto.getRandomValues(new Uint8Array(32)), b=>b.toString(16).padStart(2,'0')).join('');}
 function rotateSession(){session=newSession();revision=0;}
-async function recordSnapshot(){clearTimeout(timer);const body=JSON.stringify({data:window.cloudWorkspace.read(),session,revision:++revision});try{const r=await fetch('/.netlify/functions/analyses',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:body.length<60000,cache:'no-store'});if(!r.ok)throw Error();status('Response recorded.');}catch{status('Could not record this response. Check your connection and continue editing to retry.');}}
+async function recordSnapshot(){clearTimeout(timer);timer=null;const body=JSON.stringify({data:window.cloudWorkspace.read(),session,revision:++revision});try{const r=await fetch('/.netlify/functions/analyses',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:body.length<60000,cache:'no-store'});if(!r.ok)throw Error();status('Response recorded.');}catch{status('Could not record this response. Check your connection and continue editing to retry.');}}
 window.addEventListener('worksheet-change',()=>{clearTimeout(timer);timer=setTimeout(recordSnapshot,500);});
 window.addEventListener('pagehide',()=>{if(timer)recordSnapshot();});
+window.addEventListener('worksheet-new',()=>{if(timer)recordSnapshot();rotateSession();});
 const status=text=>{$('cloud-status').textContent=text;};
 async function api(options={}){const r=await fetch('/.netlify/functions/analyses',{...options,headers:{'Content-Type':'application/json'},cache:'no-store'});if(!r.ok)throw Error('Request failed');return r.json();}
 async function records(){const {records,admin}=await api(), root=$('cloud-records');root.replaceChildren();if(!records.length){root.textContent='No analyses saved yet.';return;}for(const row of records){const button=document.createElement('button');button.type='button';button.textContent=`${new Date(row.created_at).toLocaleString()}${admin?` — ${row.owner_email || 'Anonymous'}`:''}`;button.addEventListener('click',()=>{window.cloudWorkspace.load(row.data);status('Analysis loaded into this browser.');});root.append(button);}}
